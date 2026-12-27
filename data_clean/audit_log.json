@@ -1,0 +1,97 @@
+{
+  "raw_rows": 340249,
+  "clean_all_status_rows": 335647,
+  "clean_delivered_rows": 316981,
+  "clean_refund_rows": 10005,
+  "clean_cancelled_rows": 8661,
+  "issues": [
+    {
+      "issue": "Duplicate order_id rows (exact + cross-system)",
+      "rows_affected_raw": 3702,
+      "exact_full_row_duplicates": 1133,
+      "cross_system_variant_duplicates": 2569,
+      "before_count": 340249,
+      "after_count": 336547,
+      "breakdown_by_status": {
+        "DELIVERED": 3477,
+        "REFUNDED": 123,
+        "CANCELLED": 102
+      },
+      "overlap_with_test": 17,
+      "fix": "Deduplicate on order_id (keep='first') AFTER normalizing city spellings and UTC->IST timestamps; verified 0 field discrepancies across all 3,702 pairs."
+    },
+    {
+      "issue": "Mixed UTC and IST timestamps (legacy_pos)",
+      "rows_affected_raw": 102224,
+      "before_count": 102224,
+      "after_count": 0,
+      "delivered_night_day_flips_all": 15602,
+      "delivered_night_day_flips_post_launch": 12164,
+      "fix": "Identify source_system == 'legacy_pos' (100% end with 'Z') and convert UTC -> Asia/Kolkata (+05:30). Localize 'app' timestamps directly as Asia/Kolkata."
+    },
+    {
+      "issue": "Inconsistent city spellings & trailing spaces",
+      "rows_affected_raw": 102359,
+      "before_unique_values": 13,
+      "after_unique_values": 4,
+      "raw_value_counts": {
+        "Bengaluru": 80300,
+        "Mumbai": 72839,
+        "Gurugram": 42640,
+        "Hyderabad": 42111,
+        "Bombay": 15687,
+        "mumbai": 15577,
+        "bengaluru ": 11624,
+        "Bangalore": 11578,
+        "BLR": 11501,
+        "Gurgaon": 9228,
+        "gurugram": 9088,
+        "hyderabad ": 9041,
+        "Hyd": 9035
+      },
+      "fix": "Trim whitespace, lowercase, and map aliases (bangalore/blr -> Bengaluru, bombay -> Mumbai, gurgaon -> Gurugram, hyd -> Hyderabad). Verified 100% match to stores.csv and riders.csv."
+    },
+    {
+      "issue": "QA / test orders (is_test = True, C_TEST_QA, \u20b91 GMV)",
+      "rows_affected_raw": 917,
+      "unique_after_dedup": 900,
+      "before_count": 336547,
+      "after_count": 335647,
+      "breakdown_after_dedup": {
+        "DELIVERED": 870,
+        "CANCELLED": 30
+      },
+      "fix": "Exclude all rows where is_test == True (100% have order_id prefix 'T', customer_id 'C_TEST_QA', and GMV = \u20b91.00)."
+    },
+    {
+      "issue": "Refunds stored as separate negative rows (-R suffix)",
+      "rows_affected_raw": 10128,
+      "clean_refund_rows": 10005,
+      "refund_delay_hours": 6.0,
+      "cross_launch_boundary_refunds": 33,
+      "cross_night_day_boundary_refunds": 4303,
+      "fix": "Strip '-R' suffix to obtain parent_order_id and left-join summed refunded GMV onto parent DELIVERED orders. Prevents double-counting refund rows as orders and prevents +6h timestamp shift from misassigning night refunds into day hours."
+    },
+    {
+      "issue": "Cancelled orders (no delivered_minutes)",
+      "rows_affected_raw": 8793,
+      "clean_cancelled_rows": 8661,
+      "fix": "Segregate CANCELLED rows into separate table; retain only DELIVERED orders for fulfillment, GMV, AOV, on-time %, and margin metrics (analyze cancellation rate separately)."
+    }
+  ],
+  "city_raw_counts": {
+    "Bengaluru": 80300,
+    "Mumbai": 72839,
+    "Gurugram": 42640,
+    "Hyderabad": 42111,
+    "Bombay": 15687,
+    "mumbai": 15577,
+    "bengaluru ": 11624,
+    "Bangalore": 11578,
+    "BLR": 11501,
+    "Gurgaon": 9228,
+    "gurugram": 9088,
+    "hyderabad ": 9041,
+    "Hyd": 9035
+  }
+}

@@ -1,0 +1,9 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.DS_Store
+Thumbs.db
+.streamlit/secrets.toml
+# Optional: comment out if you want raw CSVs inside the repo (all files are < 37 MB, under GitHub's 100 MB limit)
+# orders.csv
